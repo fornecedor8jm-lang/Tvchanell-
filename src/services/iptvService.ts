@@ -3,17 +3,29 @@ import { parse } from 'iptv-playlist-parser';
 import { XMLParser } from 'fast-xml-parser';
 import { Channel, Program } from '../types';
 
-const PLAYLISTS = {
+export const PLAYLISTS = {
+  'Geral Brasil': 'https://iptv-org.github.io/iptv/countries/br.m3u',
+  'Esportes': 'https://iptv-org.github.io/iptv/categories/sports.m3u',
+  'Notícias': 'https://iptv-org.github.io/iptv/categories/news.m3u',
+  'Documentários': 'https://iptv-org.github.io/iptv/categories/documentary.m3u',
+  'Filmes': 'https://iptv-org.github.io/iptv/categories/movies.m3u',
+  'Séries': 'https://iptv-org.github.io/iptv/categories/series.m3u',
+  'Infantil': 'https://iptv-org.github.io/iptv/categories/kids.m3u',
+  'Música': 'https://iptv-org.github.io/iptv/categories/music.m3u',
+  'Cultura': 'https://iptv-org.github.io/iptv/categories/culture.m3u',
+  'Educação': 'https://iptv-org.github.io/iptv/categories/education.m3u',
+  'Lazer': 'https://iptv-org.github.io/iptv/categories/lifestyle.m3u',
+  'Religioso': 'https://iptv-org.github.io/iptv/categories/religious.m3u',
+  'Variedades': 'https://iptv-org.github.io/iptv/categories/general.m3u',
   'Amazonas': 'https://iptv-org.github.io/iptv/subdivisions/br-am.m3u',
   'Sinop': 'https://iptv-org.github.io/iptv/cities/br-sin.m3u',
-  'Persa': 'https://iptv-org.github.io/iptv/languages/fas.m3u',
-  'Polonês': 'https://iptv-org.github.io/iptv/languages/pol.m3u',
-  'Português': 'https://iptv-org.github.io/iptv/languages/por.m3u',
+  'Favoritos': '',
+  'Gravações': '',
 };
 
 export const fetchChannels = async (category: string): Promise<Channel[]> => {
   const url = PLAYLISTS[category as keyof typeof PLAYLISTS];
-  if (!url) return [];
+  if (!url || url === '') return [];
 
   try {
     const response = await axios.get(url);
@@ -32,166 +44,74 @@ export const fetchChannels = async (category: string): Promise<Channel[]> => {
   }
 };
 
-export const fetchEPG = async (channelId: string, channelName?: string): Promise<Program[]> => {
-  const channelLower = channelName?.toLowerCase() || '';
-  
-  // 1. Amazon Sat Programming from PDF (May 18/19, 2026)
-  if (channelLower.includes('amazon sat')) {
-    const today = new Date();
-    const programsRaw = [
-      { t: '06:00', title: 'Encantos da Amazônia', d: 'Documentário' },
-      { t: '07:30', title: 'TV Unama', d: 'Educativo' },
-      { t: '08:30', title: 'Isto É Igreja', d: 'Religioso' },
-      { t: '10:05', title: 'Conexão Saúde', d: 'Saúde' },
-      { t: '12:00', title: 'Amazônia News', d: 'Jornalismo' },
-      { t: '12:50', title: 'Amazônia Mulher', d: 'Variedades' },
-      { t: '14:50', title: 'Vento Norte', d: 'Turismo/Cultura' },
-      { t: '17:00', title: 'Amazônia Agora', d: 'Revista Eletrônica' },
-      { t: '18:40', title: 'Pesca Amazônia', d: 'Esporte/Lazer' },
-      { t: '21:40', title: 'Tribos do Sat', d: 'Música Regional' },
-      { t: '02:00', title: 'Reprise Madrugada', d: 'Variedades' }, // Heuristic
-    ];
+export const fetchEPG = async (channelId: string, channelName?: string, customUrl?: string): Promise<Program[]> => {
+  try {
+    let response;
+    if (customUrl) {
+       // Use the new AI Parser for custom URLs
+       response = await axios.post('/api/epg/ai-parse', {
+         url: customUrl,
+         channelName: channelName
+       });
+    } else {
+       response = await axios.get(`/api/epg?name=${encodeURIComponent(channelName || '')}&id=${encodeURIComponent(channelId)}`);
+    }
+    
+    const { programs } = response.data;
 
-    return programsRaw.map((p, i) => {
-      const [h, m] = p.t.split(':');
-      const start = new Date(today);
-      start.setHours(parseInt(h), parseInt(m), 0, 0);
-      
-      const nextP = programsRaw[i+1];
-      const end = new Date(start);
-      if (nextP) {
-        const [nh, nm] = nextP.t.split(':');
-        end.setHours(parseInt(nh), parseInt(nm), 0, 0);
-        if (end < start) end.setDate(end.getDate() + 1);
-      } else {
-        end.setHours(end.getHours() + 2);
-      }
-
-      return { id: `amazon-${p.t}`, title: p.title, start, end, description: p.d };
-    });
-  }
-
-  // 2. TV Globo Programming from PDF
-  if (channelLower.includes('globo')) {
-    const today = new Date();
-    const programsRaw = [
-      { t: '08:30', title: 'Bom Dia Brasil', d: 'Jornalismo Nacional' },
-      { t: '09:30', title: 'Encontro com Patrícia Poeta', d: 'Entretenimento' },
-      { t: '13:25', title: 'Jornal Hoje', d: 'Jornalismo' },
-      { t: '15:15', title: 'Sessão da Tarde', d: 'Filme: Robin Hood - A Origem' },
-      { t: '16:45', title: 'Convocação da Seleção Brasileira', d: 'Esporte (Ao Vivo)' },
-      { t: '17:55', title: 'Vale a Pena Ver de Novo', d: 'Novela: Avenida Brasil' },
-      { t: '20:30', title: 'Jornal Nacional', d: 'Jornalismo' },
-      { t: '21:20', title: 'Quem Ama Cuida', d: 'Novela das Nove' },
-      { t: '23:10', title: 'Tela Quente', d: 'Filme: O Esquadrão Suicida' },
-    ];
-
-    return programsRaw.map((p, i) => {
-      const [h, m] = p.t.split(':');
-      const start = new Date(today);
-      start.setHours(parseInt(h), parseInt(m), 0, 0);
-      
-      const nextP = programsRaw[i+1];
-      const end = new Date(start);
-      if (nextP) {
-        const [nh, nm] = nextP.t.split(':');
-        end.setHours(parseInt(nh), parseInt(nm), 0, 0);
-        if (end < start) end.setDate(end.getDate() + 1);
-      } else {
-        end.setHours(end.getHours() + 2);
-      }
-
-      return { id: `globo-${p.t}`, title: p.title, start, end, description: p.d };
-    });
-  }
-
-  // Check if it's Amazon Sat via scrap as second option
-  if (channelLower.includes('amazon sat')) {
-    try {
-      const today = new Date();
-      // Heuristic for days of week in Portuguese for the URL
-      const days = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
-      const dayName = days[today.getDay()];
-      const scrapeUrl = `https://tvinside.com.br/programacao_tv/amazonsat/${dayName}`;
-      
-      const response = await axios.get(`/api/epg/scrape?url=${encodeURIComponent(scrapeUrl)}`);
-      const { programs } = response.data;
-
-      if (programs && programs.length > 0) {
-        return programs.map((p: any, index: number) => {
+    if (programs && programs.length > 0) {
+      return programs.map((p: any, index: number) => {
+        let start: Date;
+        if (p.time.includes('T') || p.time.includes('-')) {
+          start = new Date(p.time);
+        } else {
           const [hours, minutes] = p.time.split(':');
-          const start = new Date();
+          start = new Date();
           start.setHours(parseInt(hours), parseInt(minutes), 0, 0);
-          
-          // Heuristic for end time: next program's start or +1 hour
-          const nextP = programs[index + 1];
-          let end: Date;
-          if (nextP) {
-            const [nextH, nextM] = nextP.time.split(':');
+        }
+        
+        let end: Date;
+        if (p.endTime) {
+          if (p.endTime.includes('T') || p.endTime.includes('-')) {
+            end = new Date(p.endTime);
+          } else {
+            const [endH, endM] = p.endTime.split(':');
             end = new Date();
-            end.setHours(parseInt(nextH), parseInt(nextM), 0, 0);
-            if (end < start) end.setDate(end.getDate() + 1); // Crosses midnight
+            end.setHours(parseInt(endH), parseInt(endM), 0, 0);
+            if (end < start) end.setDate(end.getDate() + 1);
+          }
+        } else {
+          const nextP = programs[index + 1];
+          if (nextP) {
+            let nextStart: Date;
+            if (nextP.time.includes('T') || nextP.time.includes('-')) {
+              nextStart = new Date(nextP.time);
+            } else {
+              const [nextH, nextM] = nextP.time.split(':');
+              nextStart = new Date();
+              nextStart.setHours(parseInt(nextH), parseInt(nextM), 0, 0);
+            }
+            end = nextStart;
+            if (end < start) end.setDate(end.getDate() + 1);
           } else {
             end = new Date(start.getTime() + 60 * 60 * 1000);
           }
-
-          return {
-            id: `scrape-${index}`,
-            title: p.title,
-            start,
-            end,
-            description: p.description
-          };
-        });
-      }
-    } catch (e) {
-      console.error("Scraping EPG failed:", e);
-    }
-  }
-
-  // Fallback to XMLTV for others
-  const brazilEpgUrl = 'https://iptv-org.github.io/epg/guides/br/meu-guia.tv.xml';
-  
-  try {
-    const response = await axios.get(brazilEpgUrl);
-    const parser = new XMLParser({
-      ignoreAttributes: false,
-      attributeNamePrefix: "@_"
-    });
-    const result = parser.parse(response.data);
-    
-    if (!result.tv || !result.tv.programme) return [];
-
-    const programs = result.tv.programme
-      .filter((p: any) => p['@_channel'] === channelId)
-      .map((p: any) => {
-        const startStr = p['@_start'];
-        const endStr = p['@_stop'];
-        
-        // XMLTV format: YYYYMMDDHHMMSS +HHMM
-        const parseDate = (str: string) => {
-          const y = str.substring(0, 4);
-          const m = str.substring(4, 6);
-          const d = str.substring(6, 8);
-          const h = str.substring(8, 10);
-          const min = str.substring(10, 12);
-          const s = str.substring(12, 14);
-          return new Date(`${y}-${m}-${d}T${h}:${min}:${s}`);
-        };
+        }
 
         return {
-          id: `${channelId}-${startStr}`,
-          title: p.title['#text'] || p.title,
-          start: parseDate(startStr),
-          end: parseDate(endStr),
-          description: p.desc?.['#text'] || p.desc || ''
+          id: `${channelId}-${index}-${p.time}`,
+          title: p.title,
+          start,
+          end,
+          description: p.description
         };
       });
-
-    return programs;
-  } catch (error) {
-    return [];
+    }
+  } catch (e) {
+    console.error("Server EPG fetch failed:", e);
   }
+
+  return [];
 };
 
 export const getCurrentProgram = (programs: Program[]): Program | null => {

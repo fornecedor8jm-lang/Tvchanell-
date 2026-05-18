@@ -11,7 +11,7 @@ service cloud.firestore {
     }
 
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() <= 256;
     }
 
     // Default deny
@@ -28,6 +28,10 @@ service cloud.firestore {
       }
       
       match /recordings/{recordingId} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      match /epg_sources/{channelId} {
         allow read, write: if isOwner(userId);
       }
     }

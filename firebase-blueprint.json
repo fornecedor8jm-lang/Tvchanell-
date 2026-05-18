@@ -30,6 +30,17 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "status", "createdAt"]
+    },
+    "EPGSource": {
+      "title": "EPGSource",
+      "description": "Custom EPG URL source for a channel",
+      "type": "object",
+      "properties": {
+        "channelId": { "type": "string" },
+        "url": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channelId", "url", "createdAt"]
     }
   },
   "firestore": {
@@ -40,6 +51,10 @@
     "/users/{userId}/recordings/{recordingId}": {
       "schema": "Recording",
       "description": "User's cloud recordings"
+    },
+    "/users/{userId}/epg_sources/{channelId}": {
+      "schema": "EPGSource",
+      "description": "User's custom EPG sources"
     }
   }
 }

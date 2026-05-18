@@ -32,4 +32,12 @@ export interface CloudRecording {
   status: 'scheduled' | 'recording' | 'completed' | 'failed';
 }
 
-export type Category = 'Amazonas' | 'Sinop' | 'Persa' | 'Polonês' | 'Português' | 'Favoritos' | 'Gravações';
+export interface EPGSource {
+  id: string;
+  channelId: string;
+  url: string;
+  lastParsed?: any;
+  createdAt: any;
+}
+
+export type Category = string;

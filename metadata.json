@@ -1,6 +1,6 @@
 {
-  "name": "TVChanell",
-  "description": "Plataforma de TV ao vivo com EPG dinâmico, suporte a múltiplos fusos horários do Brasil e gravação em nuvem.",
+  "name": "Channel+",
+  "description": "Premium TV Hub with Intelligent AI-Powered EPG. Auto-scrapes programming from any URL using Gemini, featuring real-time synchronization and high-fidelity mobile interface.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

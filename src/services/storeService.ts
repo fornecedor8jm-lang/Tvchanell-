@@ -7,10 +7,37 @@ import {
   onSnapshot, 
   serverTimestamp,
   getDocs,
-  where
+  where,
+  setDoc
 } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
-import { Channel, UserFavorite, CloudRecording } from '../types';
+import { Channel, UserFavorite, CloudRecording, EPGSource } from '../types';
+
+export const saveEPGSource = async (channelId: string, url: string) => {
+  if (!auth.currentUser) return;
+  const userId = auth.currentUser.uid;
+  const sourceRef = doc(db, 'users', userId, 'epg_sources', channelId);
+
+  await setDoc(sourceRef, {
+    channelId,
+    url,
+    createdAt: serverTimestamp(),
+  });
+};
+
+export const subscribeToEPGSources = (callback: (sources: Record<string, string>) => void) => {
+  if (!auth.currentUser) return () => {};
+  const userId = auth.currentUser.uid;
+  const sourcesRef = collection(db, 'users', userId, 'epg_sources');
+
+  return onSnapshot(sourcesRef, (snapshot) => {
+    const map: Record<string, string> = {};
+    snapshot.docs.forEach(doc => {
+      map[doc.data().channelId] = doc.data().url;
+    });
+    callback(map);
+  });
+};
 
 export const toggleFavorite = async (channel: Channel, isFavorite: boolean) => {
   if (!auth.currentUser) return;

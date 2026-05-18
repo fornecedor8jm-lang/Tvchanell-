@@ -8,13 +8,15 @@ interface ChannelCardProps {
   isFavorite: boolean;
   onSelect: (channel: Channel) => void;
   onToggleFavorite: (channel: Channel) => void;
+  status?: { online: boolean; checking: boolean };
 }
 
 export const ChannelCard: React.FC<ChannelCardProps> = ({ 
   channel, 
   isFavorite, 
   onSelect, 
-  onToggleFavorite 
+  onToggleFavorite,
+  status
 }) => {
   return (
     <motion.div 
@@ -24,12 +26,12 @@ export const ChannelCard: React.FC<ChannelCardProps> = ({
       className="bg-[#0A0B0E] hover:bg-white/[0.03] transition-colors p-3 border-b border-white/5 flex items-center gap-3 cursor-pointer group"
       onClick={() => onSelect(channel)}
     >
-      <div className="w-10 h-10 bg-[#1A1D26] rounded flex-shrink-0 flex items-center justify-center overflow-hidden border border-white/5">
+      <div className="w-10 h-10 bg-[#1A1D26] rounded flex-shrink-0 flex items-center justify-center overflow-hidden border border-white/5 relative">
         {channel.logo ? (
           <img 
             src={channel.logo} 
             alt={channel.name} 
-            className="w-full h-full object-contain p-1"
+            className={`w-full h-full object-contain p-1 ${status && !status.online && !status.checking ? 'opacity-30 grayscale' : ''}`}
             referrerPolicy="no-referrer"
             onError={(e) => {
               const target = e.target as HTMLImageElement;
@@ -41,6 +43,13 @@ export const ChannelCard: React.FC<ChannelCardProps> = ({
         <div className={`${channel.logo ? 'hidden' : ''} text-[#606060] font-bold text-sm uppercase`}>
           {channel.name.charAt(0)}
         </div>
+        
+        {/* Simple Status Dot */}
+        {status && (
+          <div className={`absolute bottom-0 right-0 w-2 h-2 rounded-full border border-[#0A0B0E] ${
+            status.checking ? 'bg-gray-600 animate-pulse' : (status.online ? 'bg-green-500' : 'bg-red-500')
+          }`} />
+        )}
       </div>
       
       <div className="flex-1 min-w-0">
