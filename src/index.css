@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-brand-bg: #0A0B0E;
+  --color-brand-header: #12141C;
+  --color-brand-sidebar: #0E1016;
+  --color-brand-player: #050608;
+  --color-brand-accent: #3B82F6;
+  --color-brand-border: rgba(255, 255, 255, 0.1);
+}
+
+body {
+  @apply bg-brand-bg text-[#E0E0E0] antialiased overflow-hidden h-screen font-sans;
+}
+
+/* Video.js High Density Skin */
+.video-js .vjs-big-play-button {
+  @apply bg-brand-accent/80 border-2 border-white/20 rounded-full w-16 h-16 leading-[64px] -ml-8 -mt-8 transition-transform hover:scale-110;
+}
+
+.video-js .vjs-control-bar {
+  @apply bg-brand-header/80 backdrop-blur-md border-t border-brand-border;
+}
+
+.video-js {
+  @apply border-b border-brand-border;
+}
+
+/* Smooth scroll */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 4px;
+}
+
+*::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  @apply bg-white/10 rounded-full hover:bg-white/20;
+}
+
+@keyframes pulse-custom {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.animate-pulse-custom {
+  animation: pulse-custom 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}

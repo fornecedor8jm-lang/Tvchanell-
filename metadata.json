@@ -1,0 +1,6 @@
+{
+  "name": "TVChanell",
+  "description": "Plataforma de TV ao vivo com EPG dinâmico, suporte a múltiplos fusos horários do Brasil e gravação em nuvem.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
